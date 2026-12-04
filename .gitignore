@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local configuration and data (secrets never go to git)
+.env
+*.env
+!.env.example
+backend/.env
+*.db
+*.db-journal
+
+# Future frontend
+node_modules/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
