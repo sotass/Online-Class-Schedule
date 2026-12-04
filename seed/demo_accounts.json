@@ -1,0 +1,175 @@
+[
+  {
+    "name": "Student Demo",
+    "email": "student@kbtu.kz",
+    "role": "student",
+    "studentId": "DEMO-ST-001",
+    "password": "student123"
+  },
+  {
+    "name": "Teacher Demo",
+    "email": "teacher@kbtu.kz",
+    "role": "teacher",
+    "studentId": "DEMO-TE-001",
+    "password": "teacher123"
+  },
+  {
+    "name": "Admin Demo",
+    "email": "admin@kbtu.kz",
+    "role": "admin",
+    "studentId": "DEMO-AD-001",
+    "password": "admin123"
+  },
+  {
+    "name": "Aruzhan Sadvakassova",
+    "email": "a.sadvakassova@kbtu.kz",
+    "role": "student",
+    "studentId": "23B031118",
+    "password": "student123",
+    "createdBy": "seed_demo_academic"
+  },
+  {
+    "name": "Madina Zhaksybekova",
+    "email": "m.zhaksybekova@kbtu.kz",
+    "role": "student",
+    "studentId": "24B031312",
+    "password": "student123",
+    "createdBy": "seed_demo_academic"
+  },
+  {
+    "name": "Alina Kim",
+    "email": "a.kim@kbtu.kz",
+    "role": "student",
+    "studentId": "24B061233",
+    "password": "student123",
+    "createdBy": "seed_demo_academic"
+  },
+  {
+    "name": "Dias Omarov",
+    "email": "d.omarov@kbtu.kz",
+    "role": "student",
+    "studentId": "25B061204",
+    "password": "student123",
+    "createdBy": "seed_demo_academic"
+  },
+  {
+    "name": "Arman Tleuov",
+    "email": "a.tleuov@kbtu.kz",
+    "role": "student",
+    "studentId": "26B061007",
+    "password": "student123",
+    "createdBy": "seed_demo_academic"
+  },
+  {
+    "name": "John Smith",
+    "email": "john.smith@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Michael Brown",
+    "email": "michael.brown@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Sarah Wilson",
+    "email": "sarah.wilson@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "David Johnson",
+    "email": "david.johnson@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Alex Miller",
+    "email": "alex.miller@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Emily Davis",
+    "email": "emily.davis@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Aigerim Nurlanova",
+    "email": "aigerim.nurlanova@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Dana Sadykova",
+    "email": "dana.sadykova@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Robert Taylor",
+    "email": "robert.taylor@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Anna Lee",
+    "email": "anna.lee@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Kamila Bekova",
+    "email": "kamila.bekova@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Daniel Carter",
+    "email": "daniel.carter@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Timur Akhmetov",
+    "email": "timur.akhmetov@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Nurlan Kassymov",
+    "email": "nurlan.kassymov@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Olga Ivanova",
+    "email": "olga.ivanova@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  },
+  {
+    "name": "Issabek A.",
+    "email": "issabek.a@kbtu.kz",
+    "role": "teacher",
+    "studentId": null,
+    "password": "teacher123"
+  }
+]
