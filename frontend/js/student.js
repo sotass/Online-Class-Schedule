@@ -178,10 +178,11 @@ Object.assign(TRANSLATIONS.kk, {
 // =================================
 // ACADEMIC SETTINGS
 // =================================
-const DEGREE_CREDITS = 130;   // credits needed for the degree (demo value)
+const DEGREE_CREDITS = 130;   // used only when the server has no required credits
 const STUDY_YEARS = 4;
 
-// 4.0 scale. GPA = sum(points * credits) / sum(credits)
+// Grade points of the 4.0 scale (the server computes the GPA; this is only
+// for the "points" column of the transcript table).
 const GRADE_POINTS = {
     "A": 4.0,
     "A-": 3.67,
@@ -196,160 +197,22 @@ const GRADE_POINTS = {
     "F": 0
 };
 
-// =================================
-// DEMO DATA (key = e-mail of the user)
-// =================================
-function sdCourse(code, en, ru, kk, credits) {
-    return { code: code, name: { en: en, ru: ru, kk: kk }, credits: credits };
-}
-
-// Study plan: 6 semesters x 5 courses (same for the demo students)
-const DEMO_CURRICULUM = [
-    [
-        sdCourse("CSCI1101", "Programming Principles I", "Принципы программирования I", "Бағдарламалау принциптері I", 5),
-        sdCourse("HIST1101", "History of Kazakhstan", "История Казахстана", "Қазақстан тарихы", 3),
-        sdCourse("LANG1101", "Academic English I", "Академический английский I", "Академиялық ағылшын тілі I", 3),
-        sdCourse("MATH1101", "Mathematical Analysis I", "Математический анализ I", "Математикалық талдау I", 5),
-        sdCourse("PHED1101", "Physical Education I", "Физическая культура I", "Дене шынықтыру I", 2)
-    ],
-    [
-        sdCourse("CSCI1102", "Programming Principles II", "Принципы программирования II", "Бағдарламалау принциптері II", 5),
-        sdCourse("MATH1102", "Mathematical Analysis II", "Математический анализ II", "Математикалық талдау II", 5),
-        sdCourse("LANG1102", "Academic English II", "Академический английский II", "Академиялық ағылшын тілі II", 3),
-        sdCourse("PHIL1101", "Philosophy", "Философия", "Философия", 3),
-        sdCourse("PHED1102", "Physical Education II", "Физическая культура II", "Дене шынықтыру II", 2)
-    ],
-    [
-        sdCourse("CSCI2101", "Object-Oriented Programming", "Объектно-ориентированное программирование", "Объектіге бағытталған бағдарламалау", 5),
-        sdCourse("MATH2101", "Probability Theory", "Теория вероятностей", "Ықтималдықтар теориясы", 4),
-        sdCourse("CSCI2102", "Computer Architecture", "Архитектура компьютеров", "Компьютер архитектурасы", 4),
-        sdCourse("LANG2101", "Professional Kazakh", "Профессиональный казахский язык", "Кәсіби қазақ тілі", 3),
-        sdCourse("ECOL1101", "Ecology and Life Safety", "Экология и безопасность жизнедеятельности", "Экология және өмір қауіпсіздігі", 2)
-    ],
-    [
-        sdCourse("CSCI2103", "Digital Logic Design", "Цифровая логика", "Цифрлық логика", 4),
-        sdCourse("LANG2102", "Technical Writing", "Техническое письмо", "Техникалық жазу", 3),
-        sdCourse("ECON1101", "Economics for Engineers", "Экономика для инженеров", "Инженерлерге арналған экономика", 3),
-        sdCourse("CSCI2104", "Software Engineering Basics", "Основы программной инженерии", "Бағдарламалық инженерия негіздері", 5),
-        sdCourse("CSCI2105", "Information Security Basics", "Основы информационной безопасности", "Ақпараттық қауіпсіздік негіздері", 3)
-    ],
-    [
-        sdCourse("CSCI3101", "Databases", "Базы данных", "Деректер қорлары", 5),
-        sdCourse("CSCI3102", "Operating Systems", "Операционные системы", "Операциялық жүйелер", 4),
-        sdCourse("MATH3101", "Discrete Mathematics", "Дискретная математика", "Дискретті математика", 4),
-        sdCourse("CSCI3103", "Computer Networks", "Компьютерные сети", "Компьютерлік желілер", 4),
-        sdCourse("LANG3101", "Business English", "Деловой английский", "Іскерлік ағылшын тілі", 3)
-    ],
-    [
-        sdCourse("CSCI3104", "Web Development", "Веб-разработка", "Веб-әзірлеу", 5),
-        sdCourse("CSCI3105", "Algorithms and Complexity", "Алгоритмы и сложность", "Алгоритмдер және күрделілік", 5),
-        sdCourse("CSCI3106", "Human-Computer Interaction", "Взаимодействие человека и компьютера", "Адам мен компьютер өзара әрекеті", 3),
-        sdCourse("STAT3101", "Statistics for Data Analysis", "Статистика для анализа данных", "Деректерді талдауға арналған статистика", 4),
-        sdCourse("ECON3101", "Entrepreneurship", "Предпринимательство", "Кәсіпкерлік", 3)
-    ]
-];
-
-// Builds the transcript: grades[i] = list of grades of semester i (same order as the curriculum).
-// Semester 0 is Fall of the admission year, 1 is Spring of the next year, and so on.
-function sdTranscript(admission, grades) {
-    return grades.map((row, i) => ({
-        year: admission + Math.floor(i / 2) + (i % 2),
-        term: i % 2 === 0 ? "fall" : "spring",
-        courses: DEMO_CURRICULUM[i].map((c, k) => ({ ...c, grade: row[k] }))
-    }));
-}
-
-const SD_FACULTY_IT = {
-    en: "School of Information Technology and Engineering",
-    ru: "Школа информационных технологий и инженерии",
-    kk: "Ақпараттық технологиялар және инженерия мектебі"
-};
-const SD_SPEC_IS = { en: "Information Systems", ru: "Информационные системы", kk: "Ақпараттық жүйелер" };
-const SD_SPEC_SE = { en: "Software Engineering", ru: "Программная инженерия", kk: "Бағдарламалық инженерия" };
-
-function sdStudent(specialty, admission, year, grades) {
-    return {
-        profile: {
-            faculty: SD_FACULTY_IT,
-            specialty: specialty,
-            degree: "bachelor",
-            admission: admission,
-            year: year,
-            status: "active"
-        },
-        semesters: sdTranscript(admission, grades)
-    };
-}
-
-const DEMO_ACADEMIC = {
-
-    // 3rd year, Information Systems: GPA 3.54 (checked by hand)
-    "student@kbtu.kz": sdStudent(SD_SPEC_IS, 2024, 3, [
-        ["A-", "A", "B+", "B", "A"],
-        ["A", "B+", "A-", "B", "A"],
-        ["A", "B+", "B", "A-", "A"],
-        ["B+", "A", "B", "A-", "B+"]
-    ]),
-
-    // 4th year, very strong student
-    "a.sadvakassova@kbtu.kz": sdStudent(SD_SPEC_IS, 2023, 4, [
-        ["A", "A", "A-", "A", "A"],
-        ["A", "A-", "A", "A", "A"],
-        ["A", "A", "A-", "A", "A"],
-        ["A-", "A", "A", "A", "A-"],
-        ["A", "A-", "A", "B+", "A"],
-        ["A", "A", "A-", "A", "A"]
-    ]),
-
-    // 3rd year, a weaker semester with a retake (F)
-    "m.zhaksybekova@kbtu.kz": sdStudent(SD_SPEC_IS, 2024, 3, [
-        ["B", "A-", "B", "C+", "A"],
-        ["B-", "C", "B", "B", "A-"],
-        ["C+", "F", "C", "B", "A"],
-        ["B", "B+", "C+", "B-", "B"]
-    ]),
-
-    // 3rd year, Software Engineering, average student
-    "a.kim@kbtu.kz": sdStudent(SD_SPEC_SE, 2024, 3, [
-        ["B+", "B", "B+", "B", "A"],
-        ["B", "B+", "B", "B-", "A"],
-        ["B+", "B", "B+", "B", "A-"],
-        ["B", "B+", "B", "B+", "B"]
-    ]),
-
-    // 2nd year
-    "d.omarov@kbtu.kz": sdStudent(SD_SPEC_SE, 2025, 2, [
-        ["A-", "A", "B+", "A-", "A"],
-        ["A", "B+", "A", "A-", "A"]
-    ]),
-
-    // 1st year: no finished semesters yet (empty transcript state)
-    "a.tleuov@kbtu.kz": sdStudent(SD_SPEC_SE, 2026, 1, [])
-};
-
-// Teachers and admin: no grades, but a detailed profile
-const DEMO_STAFF = {
-    "teacher@kbtu.kz": {
-        faculty: SD_FACULTY_IT,
-        department: { en: "Department of Computer Science", ru: "Кафедра компьютерных наук", kk: "Информатика кафедрасы" },
-        position: { en: "Senior Lecturer", ru: "Старший преподаватель", kk: "Аға оқытушы" }
-    },
-    "timur.akhmetov@kbtu.kz": {
-        faculty: SD_FACULTY_IT,
-        department: { en: "Department of Computer Science", ru: "Кафедра компьютерных наук", kk: "Информатика кафедрасы" },
-        position: { en: "Associate Professor", ru: "Ассоциированный профессор", kk: "Қауымдастырылған профессор" }
-    },
-    "olga.ivanova@kbtu.kz": {
-        faculty: SD_FACULTY_IT,
-        department: { en: "Department of Information Systems", ru: "Кафедра информационных систем", kk: "Ақпараттық жүйелер кафедрасы" },
-        position: { en: "Lecturer", ru: "Преподаватель", kk: "Оқытушы" }
-    },
-    "admin@kbtu.kz": {
-        faculty: null,
-        department: { en: "Registrar's Office", ru: "Офис регистратора", kk: "Тіркеуші кеңсесі" },
-        position: { en: "System Administrator", ru: "Системный администратор", kk: "Жүйе әкімшісі" }
-    }
-};
+// Words the server can send that the page did not have yet
+Object.assign(TRANSLATIONS.en, {
+    "sd.degree.master": "Master", "sd.degree.doctorate": "Doctorate",
+    "sd.status.leave": "Academic leave", "sd.status.graduated": "Graduated",
+    "sd.term.summer": "Summer"
+});
+Object.assign(TRANSLATIONS.ru, {
+    "sd.degree.master": "Магистратура", "sd.degree.doctorate": "Докторантура",
+    "sd.status.leave": "Академический отпуск", "sd.status.graduated": "Выпускник",
+    "sd.term.summer": "Лето"
+});
+Object.assign(TRANSLATIONS.kk, {
+    "sd.degree.master": "Магистратура", "sd.degree.doctorate": "Докторантура",
+    "sd.status.leave": "Академиялық демалыс", "sd.status.graduated": "Түлек",
+    "sd.term.summer": "Жазғы"
+});
 
 // =================================
 // HELPERS
@@ -358,28 +221,8 @@ function gradePointsOf(grade) {
     return GRADE_POINTS[grade] !== undefined ? GRADE_POINTS[grade] : 0;
 }
 
-function sumCredits(courses) {
-    return courses.reduce((total, c) => total + c.credits, 0);
-}
-
-// Weighted GPA; null when there is nothing to count
-function calcGpa(courses) {
-    const credits = sumCredits(courses);
-
-    if (!credits) {
-        return null;
-    }
-
-    const points = courses.reduce(
-        (total, c) => total + gradePointsOf(c.grade) * c.credits,
-        0
-    );
-
-    return points / credits;
-}
-
 function fmtGpa(value) {
-    return value === null ? "—" : value.toFixed(2);
+    return value === null || value === undefined ? "—" : value.toFixed(2);
 }
 
 function termLabel(semester) {
@@ -396,32 +239,6 @@ function initials(name) {
         .toUpperCase();
 }
 
-// Student IDs look like 24B031586: the first two digits are the admission year
-// (this is an assumption about the ID format; used only when there is no demo profile)
-function deriveFromStudentId(studentId) {
-    const match = /^(\d{2})([A-Za-z])/.exec(String(studentId || ""));
-
-    if (!match) {
-        return null;
-    }
-
-    const admission = 2000 + Number(match[1]);
-    const now = new Date();
-
-    // the academic year starts in September
-    const year = now.getFullYear() - admission + (now.getMonth() >= 8 ? 1 : 0);
-
-    if (year < 1 || year > STUDY_YEARS) {
-        return null;
-    }
-
-    return {
-        admission: admission,
-        year: year,
-        degree: match[2].toUpperCase() === "B" ? "bachelor" : null
-    };
-}
-
 function sdTime(c) {
     return c.start + " - " + c.end;
 }
@@ -430,44 +247,60 @@ function sdRoom(c) {
     return t("room." + c.room.kind) + " " + c.room.no;
 }
 
+// 404 "not filled yet" is a normal answer for profiles: return null instead.
+function nullIfNotFound(promise) {
+    return promise.catch(error => {
+        if (error instanceof ApiError && error.status === 404) return null;
+        throw error;
+    });
+}
+
 // =================================
-// DATA LAYER
+// DATA LAYER (from the backend API)
+//   GET /api/me/academic-summary   - GPA, credits, GPA per term (computed on the server)
+//   GET /api/me/grades             - transcript
+//   GET /api/me/academic-profile   - faculty, specialty, year of study
+//   GET /api/teacher/profile       - department and position of a teacher
 // =================================
+const studentCache = {
+    summary: null,
+    grades: [],
+    profile: null,
+    staff: null
+};
+
 const StudentAPI = {
 
-    // Profile and transcript of the user
-    get(user) {
-        const demo = DEMO_ACADEMIC[String(user.email).toLowerCase()];
+    async load(user) {
+        studentCache.summary = null;
+        studentCache.grades = [];
+        studentCache.profile = null;
+        studentCache.staff = null;
 
-        if (demo) {
-            return { profile: demo.profile, semesters: demo.semesters };
+        if (user.role === "student") {
+            const [summary, grades, profile] = await Promise.all([
+                ApiClient.get("/me/academic-summary"),
+                ApiClient.get("/me/grades"),
+                nullIfNotFound(ApiClient.get("/me/academic-profile"))
+            ]);
+
+            studentCache.summary = summary;
+            studentCache.grades = grades.grades;
+            studentCache.profile = profile;
+        } else if (user.role === "teacher") {
+            studentCache.staff = await nullIfNotFound(ApiClient.get("/teacher/profile"));
         }
+    },
 
-        const derived = deriveFromStudentId(user.studentId) || {};
-
-        return {
-            profile: {
-                faculty: null,
-                specialty: null,
-                degree: derived.degree || null,
-                admission: derived.admission || null,
-                year: derived.year || null,
-                status: "active"
-            },
-            semesters: []
-        };
+    // Department and position of a teacher (null for admin or not filled)
+    staff() {
+        return studentCache.staff;
     },
 
     // Courses the student is registered for now
-    currentCourses(email) {
-        return CourseAPI.getRegisteredIds(email)
-            .map(id => {
-                const course = CourseAPI.getById(id);
-
-                return course
-                    ? { ...course, ...CourseAPI.getSection(email, id) }
-                    : null;
-            })
+    currentCourses() {
+        return CourseAPI.getRegisteredIds()
+            .map(id => CourseAPI.getById(id))
             .filter(Boolean)
             .sort((a, b) =>
                 DAY_ORDER.indexOf(a.day) - DAY_ORDER.indexOf(b.day) ||
@@ -475,26 +308,45 @@ const StudentAPI = {
             );
     },
 
-    // Everything the page needs
+    // Everything the page needs, in the shape the page parts expect
     summary(user) {
-        const data = this.get(user);
-        const finished = data.semesters.reduce(
-            (all, s) => all.concat(s.courses), []
-        );
-        const current = this.currentCourses(user.email);
+        const s = studentCache.summary || {};
+        const p = studentCache.profile;
+
+        // Group the grades by term, in the order the server gives the terms
+        const semesters = (s.terms || []).map(row => ({
+            year: row.term.year,
+            term: row.term.season,
+            gpa: row.gpa,
+            credits: row.gradedCredits,
+            courses: studentCache.grades
+                .filter(g => g.term.id === row.term.id)
+                .map(g => ({
+                    code: g.course.code,
+                    name: g.course.name,
+                    credits: g.course.credits,
+                    grade: g.letter
+                }))
+        }));
+
+        const current = this.currentCourses();
 
         return {
-            profile: data.profile,
+            profile: {
+                faculty: p ? p.faculty : null,
+                specialty: p ? p.specialty : null,
+                degree: p ? p.degree : null,
+                admission: p ? p.enrollmentYear : null,
+                year: p ? p.studyYear : null,
+                status: p ? p.academicStatus : "active"
+            },
             current: current,
-            gpa: calcGpa(finished),
-            earned: sumCredits(finished.filter(c => c.grade !== "F")),
-            inProgress: sumCredits(current),
-            semesters: data.semesters.map(s => ({
-                ...s,
-                gpa: calcGpa(s.courses),
-                credits: sumCredits(s.courses)
-            })),
-            total: DEGREE_CREDITS
+            gpa: s.gpa === undefined ? null : s.gpa,
+            earned: s.earnedCredits || 0,
+            inProgress: current.reduce((total, c) => total + c.credits, 0),
+            semesters: semesters,
+            total: s.requiredCredits || DEGREE_CREDITS,
+            hasDemoData: Boolean(s.hasDemoData)
         };
     }
 };
@@ -524,7 +376,7 @@ function sdProfileCard(user, info, isStudent) {
             [t("sd.status"), t("sd.status." + p.status)]
         );
     } else {
-        const staff = DEMO_STAFF[String(user.email).toLowerCase()];
+        const staff = StudentAPI.staff();
 
         rows.push([t("sd.role"), esc(t("role." + role))]);
 
@@ -850,9 +702,11 @@ function showStudentDashboard() {
 
             <p class="subtitle">${t("sd.subtitle")}</p>
 
-            <p class="sd-note">
-                ${isStudent ? t("sd.demoNote") : t("sd.notStudent")}
-            </p>
+            ${!isStudent || info.hasDemoData ? `
+                <p class="sd-note">
+                    ${isStudent ? t("sd.demoNote") : t("sd.notStudent")}
+                </p>
+            ` : ""}
 
             <div class="sd-top">
                 ${isStudent ? sdStats(info) : ""}

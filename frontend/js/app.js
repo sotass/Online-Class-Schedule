@@ -63,15 +63,6 @@ function roomLabel(c) {
     return t("room." + c.room.kind) + " " + c.room.no;
 }
 
-const STANDARD_SLOTS = ["09:00|10:50", "11:00|12:50", "13:00|14:50", "14:00|15:50", "16:00|17:50"];
-
-function timeSlotsFor(course) {
-    const own = course.start + "|" + course.end;
-    const slots = STANDARD_SLOTS.includes(own) ? STANDARD_SLOTS : STANDARD_SLOTS.concat(own);
-
-    return slots.slice().sort();
-}
-
 function optionList(items, selected) {
     return items.map(item => `
         <option value="${esc(item[0])}"
@@ -81,10 +72,25 @@ function optionList(items, selected) {
     `).join("");
 }
 
-// Shows a translated error returned by CourseAPI
+// Shows a translated error returned by CourseAPI (message comes from errorMessage())
 function showApiError(result) {
-    alert(t(result.error, result.params));
+    alert(result.message || t("err.unknown"));
 }
+
+// The server said the token is missing, expired or revoked (401):
+// go back to the login page.
+ApiClient.onUnauthorized = function(error) {
+    const wasLoggedIn = currentUser !== null;
+
+    currentUser = null;
+    logoutUser();
+
+    if (wasLoggedIn) {
+        alert(errorMessage(error));
+    }
+
+    showLogin();
+};
 
 /* til ayustyrushy */
 
@@ -205,16 +211,22 @@ function showLogin() {
         </section>
     `;
 
-    document.getElementById("loginForm").onsubmit = function(e) {
+    document.getElementById("loginForm").onsubmit = async function(e) {
 
         e.preventDefault();
 
         const formData = new FormData(this);
+        const button = this.querySelector("button[type=submit]");
 
         const email = formData.get("email").trim();
         const password = formData.get("password");
 
-        const result = authenticateLocalUser(email, password);
+        button.disabled = true;
+
+        // POST /api/auth/login: the server checks the password and the lockout
+        const result = await loginUser(email, password);
+
+        button.disabled = false;
 
         if (!result.success) {
             alert(result.message);
@@ -299,13 +311,14 @@ function showRegister() {
         </div>
     `;
 
-    document.getElementById("registerForm").onsubmit = function(e) {
+    document.getElementById("registerForm").onsubmit = async function(e) {
 
         e.preventDefault();
 
         const formData = new FormData(this);
 
-        const result = registerLocalStudent({
+        // POST /api/auth/register: always creates a student account
+        const result = await registerStudent({
             name: formData.get("name"),
             studentId: formData.get("studentId"),
             email: formData.get("email"),
@@ -370,9 +383,11 @@ function header() {
                 ${t("nav.courses")}
             </button>
 
-            <button onclick="navigate('mycourses')">
-                ${t("nav.myCourses")}
-            </button>
+            ${role === "student" ? `
+                <button onclick="navigate('mycourses')">
+                    ${t("nav.myCourses")}
+                </button>
+            ` : ""}
 
             <button onclick="navigate('schedule')">
                 ${t("nav.schedule")}
@@ -382,6 +397,11 @@ function header() {
                 ${t("nav.student")}
             </button>
 
+            ${role === "admin" ? `
+                <button onclick="navigate('admin')">
+                    ${t("nav.admin")}
+                </button>
+            ` : ""}
 
         </nav>
     `;
@@ -389,10 +409,23 @@ function header() {
 
 /* navigation */
 
-const NAV_ORDER = ["dashboard", "courses", "mycourses", "schedule", "student", "details"];
+const NAV_ORDER = ["dashboard", "courses", "mycourses", "schedule", "student", "admin", "details"];
 let pageAnimation;
 let scheduleReveal;
 let navigationId = 0;
+
+// Data a page needs from the server before it can be drawn.
+function loadPageData(page) {
+    const jobs = [];
+
+    if (!CourseAPI.isLoaded()) jobs.push(CourseAPI.load());
+
+    if (page === "student") jobs.push(StudentAPI.load(currentUser));
+
+    if (page === "admin") jobs.push(AdminAPI.load());
+
+    return Promise.all(jobs);
+}
 
 async function navigate(page) {
     const id = ++navigationId;
@@ -403,6 +436,9 @@ async function navigate(page) {
         showLogin();
         return;
     }
+
+    // Start loading at once; the page-leave animation runs meanwhile.
+    const loading = loadPageData(page);
 
     const oldMain = app.querySelector("main");
     const motion = page !== currentView && oldMain?.animate &&
@@ -423,6 +459,16 @@ async function navigate(page) {
         if (id !== navigationId || !oldMain.isConnected || !currentUser) return;
     }
 
+    try {
+        await loading;
+    } catch (error) {
+        if (id !== navigationId || !currentUser) return;   // 401: already on the login page
+        showLoadError(page, error);
+        return;
+    }
+
+    if (id !== navigationId || !currentUser) return;
+
     scheduleReveal?.abort();
     currentView = page;
 
@@ -438,6 +484,8 @@ async function navigate(page) {
 
     if (page === "student") showStudentDashboard();
 
+    if (page === "admin") showAdminPanel();
+
     if (page === "details") showCourseDetails();
 
     if (motion && id === navigationId) {
@@ -448,6 +496,25 @@ async function navigate(page) {
             { duration: 470, easing: "cubic-bezier(.16,1,.3,1)" }
         );
     }
+}
+
+// The server could not be reached (or answered with an error).
+function showLoadError(page, error) {
+    currentView = page;
+
+    app.innerHTML = `
+        ${header()}
+
+        <main class="container">
+            <div class="card empty">
+                ${esc(errorMessage(error))}
+                <br>
+                <button class="btn" onclick="navigate('${page}')">
+                    ${t("app.retry")}
+                </button>
+            </div>
+        </main>
+    `;
 }
 
 /* dashboard */
@@ -1032,33 +1099,24 @@ function showCourseDetails() {
 
                 </p>
 
+                <!-- Every course has one fixed schedule (set by the admin on the server),
+                     so there is nothing to choose here: free seats come from the server. -->
                 <div class="section-picker">
-                    <h3>${t("section.title")}</h3>
-                    <p class="muted">${t("section.help")}</p>
-                    <div class="section-grid">
-                        <label>${t("course.instructor")}
-                            <select id="sectionInstructor">${optionList(CourseAPI.getInstructors().map(name => [name, name]),c.instructor)}</select>
-                        </label>
-                        <label>${t("course.day")}
-                            <select id="sectionDay">${optionList(DAY_ORDER.map(day => [day, t("day." + day)]), c.day)}</select>
-                        </label>
-                        <label>${t("course.time")}
-                            <select id="sectionTime">${optionList(timeSlotsFor(c).map(slot => [slot, slot.replace("|", "–")]), c.start + "|" + c.end)}</select>
-                        </label>
-                    </div>
                     <div class="registration-seats">
                         <span>${t("course.seats")}</span>
                         <strong>${seats}</strong>
                     </div>
                 </div>
 
-                <button class="btn"
-                    onclick="registerCourse(${c.id})"
-                    ${isRegistered || seats <= 0 ? "disabled" : ""}>
+                ${currentUser.role === "student" ? `
+                    <button class="btn"
+                        onclick="registerCourse(${c.id})"
+                        ${isRegistered || seats <= 0 ? "disabled" : ""}>
 
-                    ${buttonLabel}
+                        ${buttonLabel}
 
-                </button>
+                    </button>
+                ` : ""}
 
             </div>
 
@@ -1068,15 +1126,14 @@ function showCourseDetails() {
 
 /* register */
 
-function registerCourse(id) {
+async function registerCourse(id) {
 
     if (!requireLocalRole("student")) return;
 
     const course = CourseAPI.getById(id);
 
-    const [start, end] = document.getElementById("sectionTime").value.split("|");
-    const section = { instructor: document.getElementById("sectionInstructor").value, day: document.getElementById("sectionDay").value, start, end };
-    const check = CourseAPI.canRegister(userEmail(), id, section);
+    // Ask the server first (free seats, time conflicts) - nothing is saved yet
+    const check = await CourseAPI.canRegister(id);
 
     if (!check.success) {
         showApiError(check);
@@ -1087,10 +1144,12 @@ function registerCourse(id) {
         return;
     }
 
-    const result = CourseAPI.register(userEmail(), id, section);
+    // The server checks everything again in one SQL statement and saves
+    const result = await CourseAPI.register(id);
 
     if (!result.success) {
         showApiError(result);
+        if (currentView === "details") showCourseDetails();   // seats may have changed
         return;
     }
 
@@ -1186,7 +1245,7 @@ function showMyCourses() {
 
 /* registerdi kaitaru*/
 
-function unregisterCourse(id) {
+async function unregisterCourse(id) {
 
     if (!requireLocalRole("student")) return;
 
@@ -1194,7 +1253,13 @@ function unregisterCourse(id) {
         return;
     }
 
-    CourseAPI.unregister(userEmail(), id);
+    // DELETE /api/me/registrations/{id}
+    const result = await CourseAPI.unregister(id);
+
+    if (!result.success) {
+        showApiError(result);
+        return;
+    }
 
     showMyCourses();
 }
