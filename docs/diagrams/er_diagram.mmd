@@ -1,0 +1,93 @@
+erDiagram
+    USERS ||--o{ COURSES : "teaches (teacher_id)"
+    USERS ||--o{ REGISTRATIONS : "enrolls (user_id)"
+    COURSES ||--o{ REGISTRATIONS : "has students (course_id)"
+    ACADEMIC_TERMS ||--o{ REGISTRATIONS : "in term (term_id)"
+    USERS ||--o| STUDENT_PROFILES : "student profile (user_id)"
+    USERS ||--o| STAFF_PROFILES : "teacher profile (user_id)"
+    USERS ||--o{ GRADES : "gets grade (student_id)"
+    USERS |o--o{ GRADES : "gives grade (teacher_id)"
+    COURSES |o--o{ GRADES : "graded course (course_id)"
+    ACADEMIC_TERMS ||--o{ GRADES : "in term (term_id)"
+    USERS ||--o{ REVOKED_TOKENS : "logged out (user_id)"
+    USERS ||..o| LOGIN_ATTEMPTS : "failed logins (by email)"
+
+    USERS {
+        int id PK
+        string name
+        string student_id UK "nullable, students only"
+        string email UK "lower-case"
+        string password_hash "PBKDF2, never plain"
+        string role "student | teacher | admin"
+        datetime created_at
+    }
+    COURSES {
+        int id PK
+        string code UK
+        string category
+        string name_en_ru_kk "3 columns"
+        text description_en_ru_kk "3 columns"
+        int teacher_id FK "users.id RESTRICT"
+        int credits "1-10"
+        string day "mon..fri"
+        string start_time "HH:MM"
+        string end_time "HH:MM"
+        string room_kind
+        string room_no
+        int seats "1-500"
+    }
+    ACADEMIC_TERMS {
+        int id PK
+        int year
+        string season "spring | summer | fall"
+        bool is_current "only one row = 1"
+    }
+    REGISTRATIONS {
+        int id PK
+        int user_id FK "users.id CASCADE"
+        int course_id FK "courses.id RESTRICT"
+        int term_id FK "academic_terms.id RESTRICT"
+        datetime created_at
+    }
+    STUDENT_PROFILES {
+        int user_id PK,FK "users.id CASCADE"
+        string faculty_en_ru_kk
+        string specialty_en_ru_kk
+        string department_en_ru_kk "nullable"
+        string degree
+        int study_year
+        int program_years
+        int enrollment_year
+        string academic_status
+        int required_credits
+        bool is_demo
+    }
+    STAFF_PROFILES {
+        int user_id PK,FK "users.id CASCADE"
+        string faculty_en_ru_kk "nullable"
+        string department_en_ru_kk
+        string position_en_ru_kk
+        string office "nullable"
+        bool is_demo
+    }
+    GRADES {
+        int id PK
+        int student_id FK "users.id CASCADE"
+        int course_id FK "courses.id SET NULL"
+        int term_id FK "academic_terms.id RESTRICT"
+        int teacher_id FK "users.id SET NULL"
+        string letter "A ... F"
+        string course_code "copied"
+        int credits "copied"
+        string source "teacher | demo"
+    }
+    REVOKED_TOKENS {
+        string jti PK "JWT id"
+        int user_id FK "users.id CASCADE"
+        datetime expires_at
+    }
+    LOGIN_ATTEMPTS {
+        string email PK
+        int failed_count
+        datetime locked_until "nullable"
+    }

@@ -11,7 +11,13 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import require_student
 from app.models import User
-from app.schemas import EnrollmentCheck, EnrollmentRequest, MyCourseOut, MyRegistrationsOut
+from app.schemas import (
+    EnrollmentCheck,
+    EnrollmentRequest,
+    MyCourseOut,
+    MyRegistrationsOut,
+    RegistrationHistoryOut,
+)
 from app.services import registrations as registration_service
 
 router = APIRouter(prefix="/me/registrations", tags=["my registrations"])
@@ -22,8 +28,17 @@ def my_registrations(
     student: User = Depends(require_student),
     db: Session = Depends(get_db),
 ) -> MyRegistrationsOut:
-    """My courses (catalogue order), their count and my total credits."""
+    """My courses of the current term (catalogue order), their count, my total credits and the term."""
     return registration_service.list_my_registrations(db, student.id)
+
+
+@router.get("/history", response_model=RegistrationHistoryOut)
+def my_registration_history(
+    student: User = Depends(require_student),
+    db: Session = Depends(get_db),
+) -> RegistrationHistoryOut:
+    """My registrations of past terms, grouped by term (oldest first)."""
+    return registration_service.registration_history(db, student.id)
 
 
 @router.post("", response_model=MyCourseOut, status_code=status.HTTP_201_CREATED)

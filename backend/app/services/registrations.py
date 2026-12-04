@@ -19,13 +19,28 @@ from typing import NoReturn, Optional
 
 from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.errors import ApiError
 from app.models import Course, Registration, User, utcnow_naive
 from app.roles import Role
-from app.schemas import EnrollmentCheck, MyCourseOut, MyRegistrationsOut
-from app.services.courses import get_course, seats_left, seats_taken, seats_taken_for, to_out
+from app.schemas import (
+    EnrollmentCheck,
+    HistoryCourse,
+    HistoryTerm,
+    LocalizedText,
+    MyCourseOut,
+    MyRegistrationsOut,
+    RegistrationHistoryOut,
+)
+from app.services.courses import (
+    current_term_id,
+    get_course,
+    seats_left,
+    seats_taken,
+    seats_taken_for,
+    to_out,
+)
 from app.services.enrollment import ENROLL_SQL, Problem, Slot, decide, sqlite_timestamp
 
 
@@ -41,10 +56,14 @@ def _slot(course: Course) -> Slot:
 
 
 def _my_rows(db: Session, user_id: int) -> list[tuple[Registration, Course]]:
+    """My registrations of the CURRENT term (older terms are history)."""
+    term_id = current_term_id(db)
+    if term_id is None:
+        return []
     query = (
         select(Registration, Course)
         .join(Course, Course.id == Registration.course_id)
-        .where(Registration.user_id == user_id)
+        .where(Registration.user_id == user_id, Registration.term_id == term_id)
         .order_by(Registration.id)  # registration order, like the original frontend
     )
     return [(row[0], row[1]) for row in db.execute(query)]
@@ -82,11 +101,42 @@ def list_my_registrations(db: Session, user_id: int) -> MyRegistrationsOut:
     taken = seats_taken(db)
     rows = sorted(_my_rows(db, user_id), key=lambda row: row[1].id)  # catalogue order, like myCourses()
     courses = [_my_course(reg, course, taken.get(course.id, 0)) for reg, course in rows]
+    from app.services.academics import current_term, term_out
+    term = current_term(db)
     return MyRegistrationsOut(
         courses=courses,
         count=len(courses),
         totalCredits=sum(c.credits for c in courses),
+        term=term_out(term) if term else None,
     )
+
+
+def registration_history(db: Session, user_id: int) -> RegistrationHistoryOut:
+    """My registrations of past (not current) terms, oldest term first."""
+    from app.grading import term_sort_key
+    from app.services.academics import term_out
+
+    term_id = current_term_id(db)
+    query = (
+        select(Registration, Course)
+        .join(Course, Course.id == Registration.course_id)
+        .where(Registration.user_id == user_id)
+        .options(selectinload(Registration.term))
+    )
+    if term_id is not None:
+        query = query.where(Registration.term_id != term_id)
+    by_term: dict[int, list[tuple[Registration, Course]]] = {}
+    for registration, course in db.execute(query):
+        by_term.setdefault(registration.term_id, []).append((registration, course))
+
+    terms = []
+    for rows in sorted(by_term.values(), key=lambda r: term_sort_key(r[0][0].term.year, r[0][0].term.season)):
+        courses = [HistoryCourse(id=c.id, code=c.code, credits=c.credits, registeredAt=r.created_at,
+                                 name=LocalizedText(en=c.name_en, ru=c.name_ru, kk=c.name_kk))
+                   for r, c in sorted(rows, key=lambda row: row[1].id)]
+        terms.append(HistoryTerm(term=term_out(rows[0][0].term), courses=courses,
+                                 totalCredits=sum(c.credits for c in courses)))
+    return RegistrationHistoryOut(terms=terms)
 
 
 # ---------------------------------------------------------------- changes
@@ -109,13 +159,19 @@ def enroll(db: Session, user_id: int, course_id: int) -> MyCourseOut:
     if problem is not None:
         _raise(problem)
 
+    # Registrations always belong to the current term; if none exists yet,
+    # the term of today's date becomes current (e.g. Fall 2026).
+    from app.services.academics import ensure_current_term
+    term = ensure_current_term(db)
+
     try:
         result = db.execute(
             text(ENROLL_SQL),
-            {"user_id": user_id, "course_id": course.id, "created_at": sqlite_timestamp(utcnow_naive())},
+            {"user_id": user_id, "course_id": course.id, "term_id": term.id,
+             "created_at": sqlite_timestamp(utcnow_naive())},
         )
     except IntegrityError:
-        # UNIQUE (user_id, course_id): a parallel request enrolled this student first.
+        # UNIQUE (user_id, course_id, term_id): a parallel request enrolled this student first.
         db.rollback()
         raise ApiError(409, "err.alreadyRegistered") from None
 
@@ -127,7 +183,8 @@ def enroll(db: Session, user_id: int, course_id: int) -> MyCourseOut:
     db.commit()
 
     registration = db.scalar(
-        select(Registration).where(Registration.user_id == user_id, Registration.course_id == course.id)
+        select(Registration).where(Registration.user_id == user_id, Registration.course_id == course.id,
+                                   Registration.term_id == term.id)
     )
     return _my_course(registration, course, seats_taken_for(db, course.id))
 
@@ -143,7 +200,12 @@ def cancel_enrollment(db: Session, user_id: int, course_id: int) -> None:
     from app.services.academics import course_has_grade
     if course_has_grade(db, user_id, course_id):
         raise ApiError(409, "err.gradedCourse", {"code": course.code})
+    term_id = current_term_id(db)
+    if term_id is None:
+        return  # nothing is active, nothing to cancel
+    # Only the current term can be changed; past registrations are history.
     db.execute(
-        delete(Registration).where(Registration.user_id == user_id, Registration.course_id == course_id)
+        delete(Registration).where(Registration.user_id == user_id, Registration.course_id == course_id,
+                                   Registration.term_id == term_id)
     )
     db.commit()
