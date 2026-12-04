@@ -335,7 +335,12 @@ def test_one_grade_per_course_and_term(client, current_term, student, course_id,
 
 def test_grading_needs_a_current_term(client, seeded, student, course_id, teacher_headers):
     user, headers = student
-    enroll(client, headers, course_id("CS101"))
+    enroll(client, headers, course_id("CS101"))   # stage 3: enrolling makes today's term current
+    # no current term any more (e.g. between semesters)
+    from sqlalchemy import update
+    from app.models import AcademicTerm
+    seeded.execute(update(AcademicTerm).values(is_current=False))
+    seeded.commit()
     response = give(client, teacher_headers(CS101_TEACHER), course_id("CS101"), user.id, "A")
     assert response.status_code == 409 and err(response) == "err.noCurrentTerm"
     assert client.get("/api/teacher/students", headers=teacher_headers(CS101_TEACHER)).json()["term"] is None
@@ -449,7 +454,8 @@ def test_registration_flow_is_unchanged(client, current_term, student, course_id
     assert client.post("/api/me/registrations/check", json={"courseId": cs101}, headers=headers).status_code == 200
     enroll(client, headers, cs101)
     mine = client.get("/api/me/registrations", headers=headers).json()
-    assert set(mine) == {"courses", "count", "totalCredits"} and mine["count"] == 1
+    # stage 3 added only "term" (the current term of these courses)
+    assert set(mine) == {"courses", "count", "totalCredits", "term"} and mine["count"] == 1
     dup = client.post("/api/me/registrations", json={"courseId": cs101}, headers=headers)
     assert dup.status_code == 409 and err(dup) == "err.alreadyRegistered"
     # without a grade, cancelling works exactly as before

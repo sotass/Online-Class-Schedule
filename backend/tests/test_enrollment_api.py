@@ -105,7 +105,8 @@ def test_teachers_and_admins_cannot_enroll(client, db, as_role, role, method, pa
 # ------------------------------------------------------------- enroll
 
 def test_new_student_has_no_courses(client, student):
-    assert mine(client, student) == {"courses": [], "count": 0, "totalCredits": 0}
+    # stage 3: "term" is the current term (none yet on an empty database)
+    assert mine(client, student) == {"courses": [], "count": 0, "totalCredits": 0, "term": None}
 
 
 def test_enroll_returns_the_course_with_updated_seats(client, student):

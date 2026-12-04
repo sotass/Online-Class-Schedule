@@ -71,9 +71,17 @@ def ensure_current_term(db: Session, today: Optional[date] = None) -> AcademicTe
     if term is not None:
         return term
     today = today or date.today()
-    term = get_or_create_term(db, today.year, season_for_month(today.month))
-    term.is_current = True
-    db.commit()
+    try:
+        term = get_or_create_term(db, today.year, season_for_month(today.month))
+        term.is_current = True
+        db.commit()
+    except IntegrityError:
+        # Two requests created the first term at the same moment (e.g. the very
+        # first enrollments run in parallel): the other one won, use its term.
+        db.rollback()
+        term = current_term(db)
+        if term is None:
+            raise
     return term
 
 
@@ -273,8 +281,8 @@ def academic_summary(db: Session, user_id: int) -> AcademicSummaryOut:
 
     registered = db.scalars(
         select(Course).join(Registration, Registration.course_id == Course.id)
-        .where(Registration.user_id == user_id)
-    ).all()
+        .where(Registration.user_id == user_id, Registration.term_id == current.id)
+    ).all() if current is not None else []
     in_progress = [c for c in registered if c.id not in graded_now]
 
     profile = db.get(StudentProfile, user_id)
@@ -339,8 +347,9 @@ def teacher_students(db: Session, teacher: User, course_id: Optional[int] = None
     for course in courses:
         rows = db.execute(
             select(Registration, User).join(User, User.id == Registration.user_id)
-            .where(Registration.course_id == course.id).order_by(User.name, User.id)
-        ).all()
+            .where(Registration.course_id == course.id, Registration.term_id == term.id)
+            .order_by(User.name, User.id)
+        ).all() if term is not None else []
         result.append(TeacherCourseStudents(
             course=GradeCourse(id=course.id, code=course.code,
                                name=LocalizedText(en=course.name_en, ru=course.name_ru, kk=course.name_kk),
@@ -365,11 +374,12 @@ def create_grade(db: Session, teacher: User, course_id: int, user_id: int, lette
     student = db.get(User, user_id)
     if student is None or student.role is not Role.STUDENT:
         raise ApiError(404, "err.studentNotFound", {"id": user_id})
+    term = _required_current_term(db)
     registered = db.scalar(select(Registration.id).where(Registration.user_id == user_id,
-                                                         Registration.course_id == course.id))
+                                                         Registration.course_id == course.id,
+                                                         Registration.term_id == term.id))
     if registered is None:
         raise ApiError(409, "err.notRegistered", {"code": course.code})
-    term = _required_current_term(db)
 
     existing = db.scalar(select(Grade).where(Grade.student_id == user_id, Grade.term_id == term.id,
                                              Grade.course_code == course.code))

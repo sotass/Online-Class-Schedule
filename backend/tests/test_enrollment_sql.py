@@ -23,8 +23,9 @@ CREATE TABLE registrations (
     id INTEGER PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id),
     course_id INTEGER NOT NULL REFERENCES courses(id),
+    term_id INTEGER NOT NULL,
     created_at DATETIME NOT NULL,
-    CONSTRAINT uq_registrations_user_course UNIQUE (user_id, course_id)
+    CONSTRAINT uq_registrations_user_course_term UNIQUE (user_id, course_id, term_id)
 );
 """
 
@@ -51,8 +52,11 @@ def db_path(tmp_path):
     return path
 
 
-def enroll(conn, user_id, course_id):
-    cursor = conn.execute(ENROLL_SQL, {"user_id": user_id, "course_id": course_id,
+CURRENT_TERM = 7
+
+
+def enroll(conn, user_id, course_id, term_id=CURRENT_TERM):
+    cursor = conn.execute(ENROLL_SQL, {"user_id": user_id, "course_id": course_id, "term_id": term_id,
                                        "created_at": sqlite_timestamp(datetime(2026, 11, 13, 12, 0))})
     conn.commit()
     return cursor.rowcount
@@ -183,3 +187,37 @@ def test_parallel_duplicate_requests_create_one_registration(db_path, conn):
     assert registered(conn, user_id=8, course_id=4) == 1
     assert results.count(1) == 1
     assert results.count("duplicate") == 9
+
+
+# ------------------------------------------------------------- terms (stage 3)
+
+OLD_TERM = 6
+
+
+def test_registration_is_saved_with_its_term(conn):
+    enroll(conn, 1, 1)
+
+    assert conn.execute("SELECT term_id FROM registrations").fetchone()[0] == CURRENT_TERM
+
+
+def test_registrations_of_another_term_take_no_seats(conn):
+    # course 1 has 2 seats; two students took it last term
+    assert enroll(conn, 1, 1, OLD_TERM) == 1
+    assert enroll(conn, 2, 1, OLD_TERM) == 1
+
+    assert enroll(conn, 3, 1) == 1
+    assert enroll(conn, 4, 1) == 1
+    assert enroll(conn, 5, 1) == 0     # now the current term is full
+
+
+def test_courses_of_another_term_do_not_conflict(conn):
+    assert enroll(conn, 1, 1, OLD_TERM) == 1   # mon 09:00-10:00 last term
+
+    assert enroll(conn, 1, 3) == 1             # mon 09:30-10:30 this term: no clash
+
+
+def test_the_same_course_can_be_taken_again_in_a_new_term(conn):
+    assert enroll(conn, 1, 1, OLD_TERM) == 1
+
+    assert enroll(conn, 1, 1) == 1
+    assert registered(conn, course_id=1, user_id=1) == 2

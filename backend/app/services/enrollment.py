@@ -81,23 +81,27 @@ def decide(
 # while holding the database's write lock, so the seat count and the
 # schedule check below cannot change between "check" and "insert" - two
 # concurrent requests can never both take the last seat.
-# A duplicate (user_id, course_id) is stopped by the UNIQUE constraint.
+# Only registrations of the same term (:term_id = the current term) count:
+# older terms are history and take no seats.
+# A duplicate (user_id, course_id, term_id) is stopped by the UNIQUE constraint.
 # rowcount == 1 -> enrolled; rowcount == 0 -> a rule failed at insert time.
 ENROLL_SQL = """
-INSERT INTO registrations (user_id, course_id, created_at)
-SELECT :user_id, c.id, :created_at
+INSERT INTO registrations (user_id, course_id, term_id, created_at)
+SELECT :user_id, c.id, :term_id, :created_at
 FROM courses AS c
 WHERE c.id = :course_id
   AND EXISTS (
       SELECT 1 FROM users AS u
       WHERE u.id = :user_id AND u.role = 'student'
   )
-  AND (SELECT COUNT(*) FROM registrations AS r WHERE r.course_id = c.id) < c.seats
+  AND (SELECT COUNT(*) FROM registrations AS r
+       WHERE r.course_id = c.id AND r.term_id = :term_id) < c.seats
   AND NOT EXISTS (
       SELECT 1
       FROM registrations AS r
       JOIN courses AS o ON o.id = r.course_id
       WHERE r.user_id = :user_id
+        AND r.term_id = :term_id
         AND o.id <> c.id
         AND o.day = c.day
         AND o.start_time < c.end_time
