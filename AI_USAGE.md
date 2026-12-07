@@ -1,7 +1,5 @@
 # AI usage
 
-> Draft: each team member must check their own rows and correct them so that they are true.
-
 We used AI tools as helpers. Every piece of AI output was read, run and tested by
 the team member who used it, and that person can explain it. AI never had access
 to real passwords or keys: we only used demo accounts from the seed.
@@ -10,8 +8,8 @@ to real passwords or keys: we only used demo accounts from the seed.
 
 | Tool | Who used it (student ID) | Used for |
 |---|---|---|
-| Claude (Anthropic, chat and Claude Code) | 24B032133, 24B031712, 24B031586 | backend structure and tests, registrations per term and the database migration, faster tests, use-case and ER diagrams, connecting the new frontend to the API and the admin panel, first drafts of docs |
-| ChatGPT (OpenAI) | 24B031586, 24B031606, 23B031864 | frontend layout and CSS ideas, animations and the 3D campus model (Three.js), translations KZ/RU/EN, explaining JWT, CORS and security topics |
+| Claude (Anthropic, chat and Claude Code) | 24B032133, 24B031712, 24B031586 | backend structure and tests, registrations per term and the database migration, faster tests, use-case and ER diagrams, connecting the new frontend to the API and the admin panel, the global search, first drafts of docs |
+| ChatGPT (OpenAI) | 24B032133, 24B031586, 24B031606, 23B031864 | explaining database seeding, ideas for CRUD and seed tests, debugging, frontend layout and CSS ideas, animations and the 3D campus model (Three.js), translations KZ/RU/EN, explaining JWT, CORS and security topics |
 | DeepSeek | 24B031606, 23B031864 | SQL questions, explaining errors, test ideas |
 
 ## What we used AI for and what we checked or changed
@@ -30,6 +28,7 @@ to real passwords or keys: we only used demo accounts from the seed.
 | API reference for the new frontend | Claude | Draft of `docs/API.md` | Every example answer was taken from a real run of the server; every error code was checked in the code |
 | New frontend design (stage 3) | ChatGPT, Claude | Ideas for the layout, CSS (light and dark theme), page animations and the Three.js 3D campus model | We built the pages ourselves and checked every page in the browser in 3 languages and in both themes |
 | Connecting the frontend to the API (stage 3) | Claude | Replace the hardcoded courses, demo users and `localStorage` with requests to the API; first version of the admin page | We removed the plaintext demo passwords from the browser code, checked in the browser: login and lockout, enroll and cancel (free seats change), time conflict, logout (old token gets 401), student dashboard, admin create / edit / delete; every error is shown in 3 languages |
+| Global search over courses, teachers and students (final) | Claude (Claude Code) | First version of `GET /api/search`, the search page and its tests | We decided that only admins get students (personal data) and that teachers are shown without e-mail; checked it in the browser as student, teacher and admin in 3 languages; demo offices are stored as a number so no English word is left in KZ/RU; full test run: 598 passed |
 | SQL and test ideas | DeepSeek | Example queries, list of test cases | We kept only tests that match our rules and wrote them in pytest |
 
 ## What we did not let AI do
