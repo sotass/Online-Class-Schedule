@@ -104,6 +104,32 @@ Login answer:
 }
 ```
 
+### Global search (courses, teachers, students)
+
+| Method | Path | Who | Body / query | Answer |
+|---|---|---|---|---|
+| GET | `/api/search` | any | `q` (0-100 characters; spaces are trimmed), `lang` (`en, ru, kk`: language for sorting course names) | `SearchOut` |
+
+One text is searched in three kinds of data, case-insensitive (also Cyrillic and Kazakh letters):
+
+- `courses`: code, instructor, names in en/ru/kk (the same rule as `GET /api/courses?term=`);
+- `teachers`: name, department and position in en/ru/kk, office, codes of their courses (no e-mail);
+- `students`: name, e-mail, student ID. **Only the admin gets them**; for other roles `students` is `null`.
+
+At most 20 results of each kind. An empty `q` returns empty lists. Without a token: `401 auth.loginFirst`; `q` longer than 100 characters: `422`.
+
+```json
+{
+  "query": "smith",
+  "courses": [{"id": 1, "code": "CS101", "...": "CourseOut, see above"}],
+  "teachers": [{"id": 4, "name": "John Smith",
+                "department": {"en": "Department of Computer Science", "ru": "...", "kk": "..."},
+                "position": {"en": "Senior Lecturer", "ru": "Старший преподаватель", "kk": "Аға оқытушы"},
+                "office": "301", "courses": ["CS101", "CS250"]}],
+  "students": null
+}
+```
+
 ### Student: enrollment (current term)
 
 The student is always taken from the token; there is no user id in these URLs.

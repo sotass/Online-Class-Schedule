@@ -19,7 +19,7 @@
 
 ## What the system does
 
-A system for KBTU course registration. Students search the official course catalogue,
+A system for KBTU course registration. Students search the official course catalogue and the teachers,
 see free seats and the weekly timetable, and enroll in courses of the current term. The server
 refuses an enrollment when the course is full or overlaps in time with the student's other
 courses. Teachers see their students and give final grades; students see their grades and GPA.
@@ -41,7 +41,7 @@ Frontend (frontend/, localhost:5500)  --HTTP JSON + JWT-->  FastAPI (backend/app
 |---|---|---|
 | 5+ functions | Works | register / log in / log out with lockout ([auth.py](backend/app/routers/auth.py)); course catalogue ([courses.py](backend/app/routers/courses.py)); enroll / cancel / my courses / history with seat and time-conflict check ([me.py](backend/app/routers/me.py), [enrollment.py](backend/app/services/enrollment.py)); grades and GPA ([academics.py](backend/app/routers/academics.py)); teacher grading ([teacher.py](backend/app/routers/teacher.py)) |
 | Multi-language | Works | the whole interface switches KK / RU / EN ([i18n.js](frontend/js/i18n.js)); course names, descriptions, faculties, departments and positions are stored and returned in EN / RU / KK; errors are translation codes ([docs/API.md](docs/API.md) section 4) |
-| Search | Works | search box and filters on the "All courses" page ([api.js](frontend/js/api.js)); `GET /api/courses?term=...` searches code, instructor and names in all 3 languages, with filters (category, day, instructor, credits, only free seats) and sorting: [catalog.py](backend/app/services/catalog.py) |
+| Search | Works | **"Search" page: one box, three kinds of data** ([search.js](frontend/js/search.js)); `GET /api/search?q=...` finds **courses** (code, instructor, names in 3 languages), **teachers** (name, department, position, office, course codes) and, for the admin only, **students** (name, e-mail, student ID): [search.py](backend/app/services/search.py). Case does not matter, also for Kazakh and Russian letters. The "All courses" page also has a search box with filters (category, day, instructor, credits, only free seats) and sorting: [catalog.py](backend/app/services/catalog.py) |
 | Admin panel | Works | "Admin" page, only for the admin: users, courses, registrations ([admin.js](frontend/js/admin.js)); `/api/admin/...`: courses, users (create / edit / delete), terms, student and staff profiles, all registrations: [admin.py](backend/app/routers/admin.py), [users.py](backend/app/services/users.py); only role `admin`, others get 403 |
 
 Every component can be shown in the browser (frontend) and also in Swagger: <http://127.0.0.1:8000/api/docs> (button **Authorize**).
@@ -97,7 +97,7 @@ Passwords are stored only as PBKDF2 hashes. All accounts: [seed/README.md](seed/
 
 ```powershell
 cd backend
-pytest            # 581 tests, about 2-3 minutes
+pytest            # 598 tests, about 2-4 minutes
 ```
 
 ## Repository structure
