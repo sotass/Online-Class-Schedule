@@ -13,9 +13,13 @@ the terms and the accounts are kept correct.
 
 ## Aim
 
-Build a system where KBTU students find courses and register for them online without
-timetable conflicts, see their grades and GPA, teachers grade their own students, and
-administrators manage the official course schedule, terms and accounts.
+Build a web system where KBTU students register for any of the 21 catalogue courses online
+in KZ, RU or EN, with 0 timetable conflicts and 0 overbooked courses, checked by the server
+before a registration is saved.
+
+**How we measure it:** 21 courses in the catalogue (`tests/test_seed_courses.py`); every page and every
+course name in 3 languages (`frontend/js/i18n.js`, `tests/test_seed_data.py`); 0 conflicts and 0 overbooking
+even when many students enroll at the same moment (`tests/test_enrollment_concurrency.py`).
 
 ## Objectives
 
