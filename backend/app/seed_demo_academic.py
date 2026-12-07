@@ -233,14 +233,19 @@ def seed_demo_staff_profiles(db: Session) -> list[str]:
     created = []
     teachers = db.scalars(select(User).where(User.role == Role.TEACHER).order_by(User.id))
     for teacher in teachers:
-        if db.get(StaffProfile, teacher.id) is not None:
+        existing = db.get(StaffProfile, teacher.id)
+        if existing is not None:
+            # Older demo data stored "room 305"; keep only the number so it reads well in every language.
+            if existing.is_demo and existing.office and existing.office.startswith("room "):
+                existing.office = existing.office.removeprefix("room ")
+                db.commit()
             continue
         course = db.scalar(select(Course).where(Course.teacher_id == teacher.id).order_by(Course.code))
         if course is None:
             continue
         save_staff_profile(db, teacher.id, StaffProfileIn(
             faculty=FACULTY_IT, department=STAFF_DEPARTMENTS[course.category], position=STAFF_POSITION,
-            office=f"room {course.room_no}" if course.room_kind == "room" else None,
+            office=course.room_no if course.room_kind == "room" else None,
         ), is_demo=True)
         created.append(teacher.email)
     return created

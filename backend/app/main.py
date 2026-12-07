@@ -22,7 +22,7 @@ from app import __version__
 from app.config import get_settings
 from app.database import close_db, init_db
 from app.errors import ApiError, api_error_handler, validation_error_handler
-from app.routers import academics, admin, auth, courses, health, me, teacher
+from app.routers import academics, admin, auth, courses, health, me, search, teacher
 
 
 @asynccontextmanager
@@ -65,6 +65,7 @@ def create_app() -> FastAPI:
     app.include_router(academics.router, prefix="/api")
     app.include_router(teacher.router, prefix="/api")
     app.include_router(admin.router, prefix="/api")
+    app.include_router(search.router, prefix="/api")
 
     # Must stay AFTER all API routers: unknown /api/... paths get a JSON 404.
     @app.api_route(

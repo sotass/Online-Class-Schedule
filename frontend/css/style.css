@@ -1906,3 +1906,11 @@ body:has(.academic-view) .nav button:hover { color: #fff; background: #191919; }
 .admin-view .sd-table-wrap {
     overflow-x: auto;
 }
+
+/* ---------- global search (final) ---------- */
+.search-section { font-size: 20px; margin: 28px 0 12px; display: flex; align-items: center; gap: 10px; }
+.search-count { font-size: 13px; font-weight: 600; background: #eee; border-radius: 999px; padding: 2px 10px; }
+.search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.search-card { display: flex; flex-direction: column; gap: 6px; margin-bottom: 0; }
+.search-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+html[data-theme="dark"] .search-count { background: #282828; color: var(--theme-text); }

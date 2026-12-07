@@ -487,3 +487,37 @@ class AdminUserUpdate(_StrictInput):
         if self.role is Role.STUDENT and self.student_id is None:
             raise ValueError("studentId is required for students")
         return self
+
+
+# ---------------------------------------------------------------- global search (final)
+
+class TeacherHit(BaseModel):
+    """A teacher found by GET /api/search (public work data only, no e-mail)."""
+
+    id: int
+    name: str
+    department: Optional[LocalizedText]
+    position: Optional[LocalizedText]
+    office: Optional[str]
+    courses: list[str]          # codes of the courses this teacher gives
+
+
+class StudentHit(BaseModel):
+    """A student found by GET /api/search. Only admins receive these."""
+
+    id: int
+    name: str
+    email: str
+    studentId: Optional[str]
+
+
+class SearchOut(BaseModel):
+    """Results of one search over three kinds of data.
+
+    ``students`` is ``null`` for non-admin users: they may not search other
+    students' personal data."""
+
+    query: str
+    courses: list[CourseOut]
+    teachers: list[TeacherHit]
+    students: Optional[list[StudentHit]]

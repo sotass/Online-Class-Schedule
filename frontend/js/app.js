@@ -383,6 +383,10 @@ function header() {
                 ${t("nav.courses")}
             </button>
 
+            <button onclick="navigate('search')">
+                ${t("nav.search")}
+            </button>
+
             ${role === "student" ? `
                 <button onclick="navigate('mycourses')">
                     ${t("nav.myCourses")}
@@ -409,7 +413,7 @@ function header() {
 
 /* navigation */
 
-const NAV_ORDER = ["dashboard", "courses", "mycourses", "schedule", "student", "admin", "details"];
+const NAV_ORDER = ["dashboard", "courses", "search", "mycourses", "schedule", "student", "admin", "details"];
 let pageAnimation;
 let scheduleReveal;
 let navigationId = 0;
@@ -477,6 +481,8 @@ async function navigate(page) {
     if (page === "dashboard") showDashboard();
 
     if (page === "courses") showCourses();
+
+    if (page === "search") showSearchPage();
 
     if (page === "mycourses") showMyCourses();
 
